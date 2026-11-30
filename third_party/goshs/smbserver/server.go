@@ -599,9 +599,11 @@ func (s *SMBServer) handleSessionSetup(cs *connState, h *smb2Hdr, buf []byte, re
 		}
 
 		// Determine which downgrade level to attempt for this client.
-		// We start at DowngradeNTLMv1 (weakest) and ratchet up on each reconnect
-		// if the client ignores our downgrade flags.
-		downgradeLevel := DowngradeNTLMv1
+		// LumaShare is a normal file service, not a credential-capture tool:
+		// default to the strongest NTLMv2 configuration and never start from a
+		// deliberately weakened one.  The legacy ratchet remains for clients
+		// that explicitly negotiate a weaker protocol.
+		downgradeLevel := DowngradeNTLMv2
 		if v, ok := s.clientDowngrade.Load(clientIP); ok {
 			downgradeLevel = v.(NTLMDowngradeLevel)
 		}

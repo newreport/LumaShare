@@ -70,10 +70,19 @@ private bridge address.
 
 ## 6. NTLM always-sign negotiation
 
-The NTLM challenge now advertises `NTLMSSP_NEGOTIATE_ALWAYS_SIGN`. Linux SMB
-clients using SPNEGO require this flag to generate the mechanism-list MIC; without
-it authentication fails with `Signing without integrity` even though the share is
-otherwise reachable.
+Every NTLM challenge now advertises `NTLMSSP_NEGOTIATE_ALWAYS_SIGN` (`0x00008000`).
+Linux SMB clients using SPNEGO require this flag to generate the mechanism-list
+MIC; without it authentication fails with `Signing without integrity` even though
+the share is otherwise reachable.
+
+Two related fixes were needed:
+
+- The upstream constant table labelled `0x00000010` as `ALWAYS_SIGN`. That bit is
+  actually `NTLMSSP_NEGOTIATE_SIGN`; the real `ALWAYS_SIGN` bit is `0x00008000`.
+- Upstream starts its NTLM-downgrade ratchet at `DowngradeNTLMv1`, so the
+  challenge sent to a fresh client was the deliberately weakened variant. As a
+  normal file service rather than a credential-capture tool, LumaShare now
+  defaults to `DowngradeNTLMv2` (full flags, no downgrade).
 
 ## Rebuild
 

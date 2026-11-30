@@ -102,6 +102,13 @@ func TestBuildChallengeMessage_AllDowngradeLevels(t *testing.T) {
 		c.DowngradeLevel = level
 		msg := c.BuildChallengeMessage()
 		require.NotEmpty(t, msg, "level %v should produce non-empty challenge", level)
+
+		// Every level must advertise ALWAYS_SIGN (0x00008000). Linux clients
+		// (e.g. smbclient) reject the session with "Signing without integrity"
+		// when the server omits it.
+		flags := binary.LittleEndian.Uint32(msg[20:24])
+		require.NotZero(t, flags&NTLM_FLAG_ALWAYS_SIGN,
+			"level %v must advertise NTLM_FLAG_ALWAYS_SIGN", level)
 	}
 }
 
