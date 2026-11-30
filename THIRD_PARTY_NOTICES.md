@@ -5,9 +5,9 @@ LumaShare includes and links the following third-party software.
 ## goshs v2.1.8
 
 - Project: <https://github.com/patrickhener/goshs>
-- Local source: `third_party\goshs`
+- Local source: `third_party/goshs`
 - License: MIT
-- Local build: `bin\goshs.exe`
+- Local build: `bin/goshs` (`.exe` on Windows)
 
 The local source contains small compatibility and security patches documented in
 `docs\ENGINE_PATCHES.md`.
@@ -39,17 +39,17 @@ SOFTWARE.
 ## Go standard library
 
 The application and protocol engine are compiled with Go. The Go standard
-library is distributed under the BSD 3-Clause license. See the Go source tree
-under `.tools\go\go\LICENSE` for the full text.
+library is distributed under the BSD 3-Clause license. See
+<https://go.dev/LICENSE> for the full text.
 
 ## Go modules
 
 goshs is built with open-source Go modules listed in
-`third_party\goshs\go.mod` and `third_party\goshs\go.sum`. Their license files
-are retained in the local module cache under `.tools\gomodcache`.
+`third_party/goshs/go.mod` and `third_party/goshs/go.sum`. Their license files
+are retained in the Go module cache when dependencies are downloaded.
 
 ## Python test dependencies
 
 The SMB smoke test uses `smbprotocol`, `smbclient`, `pyspnego`, `cryptography`,
-`cffi`, `pycparser` and `sspilib`, installed locally under `.tools\pydeps`.
+`cffi`, `pycparser` and `sspilib`, installed locally under `.tools/pydeps`.
 These packages are development-only and are not required to run LumaShare.

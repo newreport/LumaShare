@@ -1,7 +1,7 @@
 # goshs Engine Patches
 
 LumaShare uses the tagged upstream release `goshs v2.1.8` as its protocol engine
-for WebDAV, FTP and SMB. The source under `third_party\goshs` is kept in the
+for WebDAV, FTP and SMB. The source under `third_party/goshs` is kept in the
 project so the shipped binary can be rebuilt without downloading a modified
 binary.
 
@@ -58,11 +58,19 @@ reverse-shell command templates.
 
 ## Rebuild
 
-Run the project build script:
+On Windows, run the project build script:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-The script builds `third_party\goshs` with the project-local Go toolchain and
-module cache, then rebuilds `LumaShare.exe` with the embedded web interface.
+On Linux or macOS:
+
+```bash
+mkdir -p bin
+(cd third_party/goshs && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../../bin/goshs .)
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o lumashare .
+```
+
+The resulting manager binary includes the embedded web interface, and the
+engine binary is loaded from `bin/`.
