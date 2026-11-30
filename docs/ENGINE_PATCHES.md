@@ -68,6 +68,13 @@ This lets Docker publish a small, deterministic passive data-port range while
 the client still receives the host's LAN address rather than the container's
 private bridge address.
 
+## 6. NTLM always-sign negotiation
+
+The NTLM challenge now advertises `NTLMSSP_NEGOTIATE_ALWAYS_SIGN`. Linux SMB
+clients using SPNEGO require this flag to generate the mechanism-list MIC; without
+it authentication fails with `Signing without integrity` even though the share is
+otherwise reachable.
+
 ## Rebuild
 
 On Windows, run the project build script:
