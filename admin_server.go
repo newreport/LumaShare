@@ -29,7 +29,7 @@ func NewAdminServer(m *Manager) (*AdminServer, error) {
 	var err error
 	port := 0
 	for p := preferred; p <= preferred+100 && p <= 65535; p++ {
-		ln, err = net.Listen("tcp4", net.JoinHostPort("127.0.0.1", strconv.Itoa(p)))
+		ln, err = net.Listen("tcp4", net.JoinHostPort(adminBindHost(), strconv.Itoa(p)))
 		if err == nil {
 			port = p
 			break
@@ -88,7 +88,7 @@ func (a *AdminServer) Close() {
 }
 
 func (a *AdminServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if !isLoopbackRequest(r) {
+	if !isLoopbackRequest(r) && !adminAllowsRemote() {
 		http.Error(w, "管理面板仅限本机访问", http.StatusForbidden)
 		return
 	}

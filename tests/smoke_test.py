@@ -111,7 +111,7 @@ def check_http(target: Target, prefix: str) -> None:
     if status != 200:
         raise SmokeError(f"HTTP 新建目录失败: HTTP {status}")
 
-    content = ("LumaShare HTTP smoke " + secrets.token_hex(8)).encode()
+    content = ("LumaShare HTTP smoke " + secrets.token_hex(12)).encode()
     boundary = "----LumaShare" + secrets.token_hex(12)
     multipart = (
         f"--{boundary}\r\n"
@@ -176,7 +176,7 @@ def check_webdav(target: Target, prefix: str) -> None:
     if status != 207:
         raise SmokeError(f"WebDAV PROPFIND 应返回 207，实际为 {status}")
 
-    content = ("LumaShare WebDAV smoke " + secrets.token_hex(8)).encode()
+    content = ("LumaShare WebDAV smoke " + secrets.token_hex(12)).encode()
     url = f"{base}/{urllib.parse.quote(prefix)}/dav-original.txt"
     status, _, _ = request(
         url,
@@ -220,7 +220,7 @@ def check_ftp(target: Target, prefix: str) -> None:
     try:
         ftp.login(target.settings["username"], target.settings["password"])
         ftp.cwd(prefix)
-        content = ("LumaShare FTP smoke " + secrets.token_hex(8)).encode()
+        content = ("LumaShare FTP smoke " + secrets.token_hex(12)).encode()
         ftp.storbinary("STOR ftp-original.txt", io.BytesIO(content))
         if "ftp-original.txt" not in ftp.nlst():
             raise SmokeError("FTP 上传后未找到文件")
@@ -257,7 +257,7 @@ def check_smb(target: Target, prefix: str) -> None:
         if prefix not in smbclient.listdir(share, port=port):
             raise SmokeError("SMB 未列出 HTTP 创建的目录")
         smbclient.mkdir(smb_dir, port=port)
-        content = ("LumaShare SMB smoke " + secrets.token_hex(8)).encode()
+        content = ("LumaShare SMB smoke " + secrets.token_hex(12)).encode()
         original = smb_dir + "\\smb-original.txt"
         with smbclient.open_file(original, mode="wb", port=port) as handle:
             handle.write(content)
@@ -273,7 +273,7 @@ def check_smb(target: Target, prefix: str) -> None:
     finally:
         smbclient.reset_connection_cache()
 
-    wrong_password = "wrong-" + secrets.token_hex(8)
+    wrong_password = "wrong-" + secrets.token_hex(12)
     try:
         smbclient.register_session(
             server,

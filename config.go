@@ -85,7 +85,11 @@ func defaultShareRoot() string {
 
 func loadConfigStore(baseDir string) (*ConfigStore, error) {
 	path := filepath.Join(baseDir, "data", "config.json")
-	store := &ConfigStore{path: path, data: defaultSettings()}
+	initial, err := applyEnvironmentSettings(defaultSettings())
+	if err != nil {
+		return nil, err
+	}
+	store := &ConfigStore{path: path, data: initial}
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		if err := os.MkdirAll(store.data.Root, 0755); err != nil {
@@ -103,7 +107,10 @@ func loadConfigStore(baseDir string) (*ConfigStore, error) {
 	if err := json.Unmarshal(raw, &loaded); err != nil {
 		return nil, fmt.Errorf("读取配置失败: %w", err)
 	}
-	store.data = normalizeSettings(loaded)
+	store.data, err = applyEnvironmentSettings(normalizeSettings(loaded))
+	if err != nil {
+		return nil, err
+	}
 	if err := store.Save(store.data); err != nil {
 		return nil, err
 	}

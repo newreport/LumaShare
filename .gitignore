@@ -8,6 +8,9 @@
 
 # Local runtime data and credentials
 /data/
+/.env
+/shared/
+/_share/
 
 # Project-local Go toolchain and module cache
 /.tools/

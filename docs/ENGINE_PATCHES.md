@@ -56,6 +56,18 @@ The SMB password is still verified with the upstream NTLMv1/NTLMv2 verifier.
 is unrelated to file serving. The local build intentionally contains no
 reverse-shell command templates.
 
+## 5. Container FTP passive mode
+
+`ftpserver/ftpserver.go` reads two optional environment variables:
+
+- `LUMASHARE_FTP_PUBLIC_IP`: the IPv4 address advertised in passive-mode
+  responses.
+- `LUMASHARE_FTP_PASSIVE_PORTS`: a fixed range such as `30000-30009`.
+
+This lets Docker publish a small, deterministic passive data-port range while
+the client still receives the host's LAN address rather than the container's
+private bridge address.
+
 ## Rebuild
 
 On Windows, run the project build script:

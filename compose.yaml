@@ -1,0 +1,46 @@
+name: lumashare
+
+services:
+  lumashare:
+    image: ${LUMASHARE_IMAGE:-newreport/lumashare:latest}
+    build:
+      context: .
+      args:
+        VERSION: ${LUMASHARE_VERSION:-dev}
+    container_name: lumashare
+    restart: unless-stopped
+    stop_grace_period: 20s
+    ports:
+      - "127.0.0.1:${ADMIN_PORT:-7788}:${ADMIN_PORT:-7788}"
+      - "${HTTP_PORT:-8088}:${HTTP_PORT:-8088}"
+      - "${WEBDAV_PORT:-8089}:${WEBDAV_PORT:-8089}"
+      - "${FTP_PORT:-2121}:${FTP_PORT:-2121}"
+      - "${SMB_PORT:-1445}:${SMB_PORT:-1445}"
+      - "${FTP_PASSIVE_PORTS:-30000-30009}:${FTP_PASSIVE_PORTS:-30000-30009}"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      LUMASHARE_ROOT: /share
+      LUMASHARE_USERNAME: ${LUMASHARE_USERNAME:-luma}
+      LUMASHARE_PASSWORD: ${LUMASHARE_PASSWORD:-}
+      LUMASHARE_PUBLIC_IP: ${LUMASHARE_PUBLIC_IP:?Set LUMASHARE_PUBLIC_IP to the Docker host LAN IPv4 address}
+      LUMASHARE_ADMIN_BIND: 0.0.0.0
+      LUMASHARE_ADMIN_ALLOW_REMOTE: "true"
+      LUMASHARE_ADMIN_PORT: ${ADMIN_PORT:-7788}
+      LUMASHARE_HTTP_PORT: ${HTTP_PORT:-8088}
+      LUMASHARE_WEBDAV_PORT: ${WEBDAV_PORT:-8089}
+      LUMASHARE_FTP_PORT: ${FTP_PORT:-2121}
+      LUMASHARE_SMB_PORT: ${SMB_PORT:-1445}
+      LUMASHARE_HTTP_AUTO_PORT: "false"
+      LUMASHARE_WEBDAV_AUTO_PORT: "false"
+      LUMASHARE_FTP_AUTO_PORT: "false"
+      LUMASHARE_SMB_AUTO_PORT: "false"
+      LUMASHARE_FTP_PUBLIC_IP: ${LUMASHARE_PUBLIC_IP:?Set LUMASHARE_PUBLIC_IP to the Docker host LAN IPv4 address}
+      LUMASHARE_FTP_PASSIVE_PORTS: ${FTP_PASSIVE_PORTS:-30000-30009}
+    volumes:
+      - "${SHARE_PATH:-./shared}:/share"
+      - lumashare-data:/app/data
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  lumashare-data:

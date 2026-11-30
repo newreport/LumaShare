@@ -1,6 +1,7 @@
 # LumaShare · 光屿
 
 [![Release](https://github.com/newreport/LumaShare/actions/workflows/release.yml/badge.svg)](https://github.com/newreport/LumaShare/actions/workflows/release.yml)
+[![Docker Pulls](https://img.shields.io/docker/pulls/newreport/lumashare)](https://hub.docker.com/r/newreport/lumashare)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 LumaShare 是一个本机优先的局域网文件共享中枢。它把同一个文件夹通过
@@ -72,6 +73,91 @@ Linux 需要 `xdg-open` 才能自动打开浏览器；服务本身不依赖桌�
 ```bash
 xattr -dr com.apple.quarantine lumashare bin/goshs
 ```
+
+## Docker 部署
+
+多架构镜像发布在 Docker Hub：
+
+```bash
+docker pull newreport/lumashare:latest
+```
+
+镜像支持 `linux/amd64` 与 `linux/arm64`。容器内由同一个 LumaShare 进程管理 HTTP、
+WebDAV、FTP 和 SMB，因此只需要一个容器；管理台在主机的发布端口仅绑定
+`127.0.0.1`，不会暴露给局域网。
+
+### Docker Compose
+
+1. 复制环境变量模板：
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Windows PowerShell：
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+2. 编辑 `.env`，至少设置以下两项：
+
+   ```dotenv
+   SHARE_PATH=M:/SharedFile
+   LUMASHARE_PUBLIC_IP=192.168.1.20
+   ```
+
+   `SHARE_PATH` 是 Docker 主机上的共享目录，Windows 路径请使用正斜杠。
+   `LUMASHARE_PUBLIC_IP` 必须填写 Docker 主机的局域网 IPv4 地址，用于管理台
+   展示正确的访问地址以及 FTP 被动模式返回正确的服务器地址。
+
+3. 启动：
+
+   ```bash
+   docker compose pull
+   docker compose up -d
+   ```
+
+4. 打开管理台 `http://127.0.0.1:7788/`。首次启动会在容器日志中打印随机密码，
+   同时保存在数据卷的 `/app/data/initial-password.txt`：
+
+   ```bash
+   docker compose logs lumashare
+   docker compose exec lumashare cat /app/data/initial-password.txt
+   ```
+
+   也可以在 `.env` 中设置 `LUMASHARE_PASSWORD` 和 `LUMASHARE_USERNAME` 来指定
+   固定凭据。配置与运行状态保存在 `lumashare-data` 数据卷中。
+
+### 端口与防火墙
+
+默认发布端口为 HTTP `8088`、WebDAV `8089`、FTP `2121`、SMB `1445`，FTP
+被动端口范围为 `30000-30009`。如端口冲突，修改 `.env` 中对应的 `*_PORT` 后重新
+创建容器：
+
+```bash
+docker compose up -d --force-recreate
+```
+
+Compose 会把相同的端口同时用于容器内部和主机映射，避免管理台展示的端口与实际
+映射不一致。局域网访问时，需要在 Docker 主机防火墙放行上述 TCP 端口以及 FTP
+被动端口范围。SMB 客户端仍需支持自定义端口，Windows 文件资源管理器不能直接
+指定 `1445`。
+
+停止并删除容器（保留数据卷）：
+
+```bash
+docker compose down
+```
+
+如需从源码构建镜像：
+
+```bash
+docker build -t newreport/lumashare:local .
+```
+
+Docker 镜像发布由 `.github/workflows/docker.yml` 完成。推送到 `main` 会发布
+`main` 与 `latest` 标签；推送形如 `v1.0.0` 的标签会发布语义化版本标签。
 
 ## 访问方式
 
@@ -200,6 +286,8 @@ web/                                    管理台与文件门户前端
 third_party/goshs/                      WebDAV / FTP / SMB 协议引擎源码
 tests/                                  全协议端到端测试
 build.ps1                               本机构建脚本
+Dockerfile / compose.yaml               Docker 镜像与单容器部署
+.github/workflows/docker.yml            Docker Hub 多架构发布工作流
 .github/workflows/release.yml           多平台发布工作流
 ```
 

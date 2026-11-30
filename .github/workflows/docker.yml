@@ -1,0 +1,115 @@
+name: Docker
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: newreport/lumashare
+
+jobs:
+  publish:
+    name: Build, test and publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build local image for smoke test
+        run: |
+          docker build \
+            --build-arg VERSION="${GITHUB_REF_NAME#v}" \
+            -t lumashare:smoke .
+
+      - name: Smoke test container
+        run: |
+          set -euo pipefail
+          mkdir -p _share
+          printf 'container smoke\n' > _share/container.txt
+          docker run --rm -d \
+            --name lumashare-smoke \
+            -e LUMASHARE_ROOT=/share \
+            -e LUMASHARE_USERNAME=luma \
+            -e LUMASHARE_PASSWORD="smoke-$(openssl rand -hex 16)" \
+            -e LUMASHARE_PUBLIC_IP=127.0.0.1 \
+            -e LUMASHARE_ADMIN_BIND=0.0.0.0 \
+            -e LUMASHARE_ADMIN_ALLOW_REMOTE=true \
+            -e LUMASHARE_FTP_PUBLIC_IP=127.0.0.1 \
+            -e LUMASHARE_FTP_PASSIVE_PORTS=30000-30009 \
+            -p 127.0.0.1:7788:7788 \
+            -p 8088:8088 \
+            -p 8089:8089 \
+            -p 2121:2121 \
+            -p 1445:1445 \
+            -p 30000-30009:30000-30009 \
+            -v "${PWD}/_share:/share" \
+            lumashare:smoke
+
+          cleanup() {
+            docker logs lumashare-smoke || true
+            docker rm -f lumashare-smoke >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          for attempt in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:7788/api/ping >/dev/null; then
+              break
+            fi
+            if [ "$attempt" -eq 45 ]; then
+              echo "LumaShare container did not become ready" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+
+          python3 -m pip install --quiet smbprotocol==1.17.0
+          python3 tests/smoke_test.py
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: newreport
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable={{is_default_branch}}
+          labels: |
+            org.opencontainers.image.title=LumaShare
+            org.opencontainers.image.description=LAN file sharing over HTTP, WebDAV, FTP and SMB
+            org.opencontainers.image.licenses=MIT
+
+      - name: Build and push multi-architecture image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
+            BUILD_DATE=${{ steps.meta.outputs.created }}
+            VCS_REF=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -90,6 +90,9 @@ func waitForTCP(port int, timeout time.Duration) bool {
 }
 
 func localIPv4s() []string {
+	if overrides := configuredPublicIPs(); len(overrides) > 0 {
+		return overrides
+	}
 	ifaces, err := net.Interfaces()
 	if err != nil {
 		return nil
@@ -138,6 +141,27 @@ func localIPv4s() []string {
 	out := make([]string, 0, len(candidates))
 	for _, c := range candidates {
 		out = append(out, c.ip)
+	}
+	return out
+}
+
+func configuredPublicIPs() []string {
+	raw := strings.TrimSpace(os.Getenv("LUMASHARE_PUBLIC_IP"))
+	if raw == "" {
+		return nil
+	}
+	var out []string
+	seen := map[string]bool{}
+	for _, item := range strings.Split(raw, ",") {
+		ip := net.ParseIP(strings.TrimSpace(item))
+		if ip == nil || ip.To4() == nil {
+			continue
+		}
+		text := ip.String()
+		if !seen[text] {
+			seen[text] = true
+			out = append(out, text)
+		}
 	}
 	return out
 }

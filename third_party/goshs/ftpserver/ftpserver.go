@@ -9,6 +9,7 @@ import (
 	"path"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	ftplib "github.com/fclairamb/ftpserverlib"
@@ -100,11 +101,41 @@ type mainDriver struct {
 }
 
 func (d *mainDriver) GetSettings() (*ftplib.Settings, error) {
-	return &ftplib.Settings{
+	settings := &ftplib.Settings{
 		ListenAddr:              net.JoinHostPort(d.srv.IP, strconv.Itoa(d.srv.Port)),
 		Banner:                  "goshs FTP server ready",
 		ActiveTransferPortNon20: true,
-	}, nil
+	}
+	if publicHost := strings.TrimSpace(os.Getenv("LUMASHARE_FTP_PUBLIC_IP")); publicHost != "" {
+		settings.PublicHost = publicHost
+	}
+	if rawRange := strings.TrimSpace(os.Getenv("LUMASHARE_FTP_PASSIVE_PORTS")); rawRange != "" {
+		start, end, err := parsePassivePortRange(rawRange)
+		if err != nil {
+			return nil, err
+		}
+		settings.PassiveTransferPortRange = &ftplib.PortRange{Start: start, End: end}
+	}
+	return settings, nil
+}
+
+func parsePassivePortRange(raw string) (int, int, error) {
+	parts := strings.SplitN(raw, "-", 2)
+	start, err := strconv.Atoi(strings.TrimSpace(parts[0]))
+	if err != nil {
+		return 0, 0, fmt.Errorf("invalid LUMASHARE_FTP_PASSIVE_PORTS: %w", err)
+	}
+	end := start
+	if len(parts) == 2 {
+		end, err = strconv.Atoi(strings.TrimSpace(parts[1]))
+		if err != nil {
+			return 0, 0, fmt.Errorf("invalid LUMASHARE_FTP_PASSIVE_PORTS: %w", err)
+		}
+	}
+	if start < 1024 || end > 65535 || end < start {
+		return 0, 0, fmt.Errorf("invalid LUMASHARE_FTP_PASSIVE_PORTS: %s", raw)
+	}
+	return start, end, nil
 }
 
 func (d *mainDriver) ClientConnected(cc ftplib.ClientContext) (string, error) {
