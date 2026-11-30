@@ -1,0 +1,68 @@
+# goshs Engine Patches
+
+LumaShare uses the tagged upstream release `goshs v2.1.8` as its protocol engine
+for WebDAV, FTP and SMB. The source under `third_party\goshs` is kept in the
+project so the shipped binary can be rebuilt without downloading a modified
+binary.
+
+## 1. SMB directory listing layout
+
+`smbserver/server.go` builds `FILE_NAMES_INFORMATION` entries for
+`QUERY_DIRECTORY`. The original layout did not match the SMB2 wire structure
+expected by common clients, which caused directory enumeration to fail even
+after a successful SMB session and tree connect.
+
+The response now writes:
+
+- `NextEntryOffset`
+- `FileIndex`
+- `CreationTime`
+- `LastAccessTime`
+- `LastWriteTime`
+- `ChangeTime`
+- `EndOfFile`
+- `AllocationSize`
+- `FileAttributes`
+- UTF-16LE file name
+
+## 2. Windows SMB rename
+
+Upstream renames a file while the Go `*os.File` handle is still open. Go's
+Windows file open path does not include `FILE_SHARE_DELETE`, so
+`MoveFileExW`/`os.Rename` can fail with `STATUS_ACCESS_DENIED`.
+
+The engine now closes the current file handle immediately before the rename,
+performs the rename, and reopens the renamed path when needed. This preserves
+subsequent SMB operations and makes rename work on Windows.
+
+## 3. Login hash logging removed
+
+Upstream goshs is also an offensive-security tool and logs captured NTLM
+hashes and hashcat input after SMB authentication. That behavior is not
+appropriate for a normal file-sharing service.
+
+In this build:
+
+- login hashes are never written to the log;
+- automatic hash cracking is not invoked;
+- hashcat input is not emitted;
+- only accepted/rejected login events are logged, without credentials.
+
+The SMB password is still verified with the upstream NTLMv1/NTLMv2 verifier.
+
+## 4. TUI compatibility stub
+
+`tui/generator_compat.go` replaces an upstream-generated TUI payload table that
+is unrelated to file serving. The local build intentionally contains no
+reverse-shell command templates.
+
+## Rebuild
+
+Run the project build script:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+The script builds `third_party\goshs` with the project-local Go toolchain and
+module cache, then rebuilds `LumaShare.exe` with the embedded web interface.

@@ -1,0 +1,2414 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="csrf-token" content="{{.CSRFToken}}" />
+        <meta name="chat-upload" content="{{if .ChatUpload}}true{{end}}" />
+        <meta
+            name="persist-chat-images"
+            content="{{if .PersistChatImages}}true{{end}}"
+        />
+        <meta name="max-upload" content="{{.MaxUpload}}" />
+        <meta name="ttl-deadline" content="{{.TTLDeadlineUnixMs}}" />
+        <title>goshs {{.GoshsVersion}} — {{.AbsPath}}</title>
+        <link rel="stylesheet" href="/css/style.css?static" />
+        {{if .Catcher}}
+        <link rel="stylesheet" href="/css/xterm.css?static" />
+        {{end}}
+    </head>
+    <body>
+        <!-- ═══════════ TOPBAR ═══════════ -->
+        <header class="topbar">
+            <div class="topbar-brand">
+                <img
+                    id="goshs-logo"
+                    src="/images/logo-dark.png?static"
+                    alt="goshs-logo"
+                    width="24"
+                    height="24"
+                />
+                goshs<span class="slash">/</span>
+            </div>
+            <div class="topbar-path" id="topbar-path">
+                <span class="path-seg">{{.AbsPath}}</span>
+            </div>
+            <div class="topbar-actions">
+                <button class="ibtn" onclick="showQR('')" title="QR Code">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                    >
+                        <rect x="3" y="3" width="7" height="7" rx="1" />
+                        <rect x="14" y="3" width="7" height="7" rx="1" />
+                        <rect x="3" y="14" width="7" height="7" rx="1" />
+                        <rect x="14" y="14" width="3" height="3" />
+                        <rect x="18" y="14" width="3" height="3" />
+                        <rect x="14" y="18" width="3" height="3" />
+                        <rect x="18" y="18" width="3" height="3" />
+                    </svg>
+                </button>
+                <button
+                    class="ibtn"
+                    onclick="toggleTheme()"
+                    id="theme-btn"
+                    title="Toggle theme"
+                >
+                    <svg
+                        id="theme-icon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                    >
+                        <circle cx="12" cy="12" r="5" />
+                        <path
+                            d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"
+                        />
+                    </svg>
+                </button>
+                <span class="status-text" id="ws-status">●</span>
+            </div>
+        </header>
+
+        <!-- ═══════════ LAYOUT ═══════════ -->
+        <div class="layout">
+            <!-- SIDEBAR -->
+            <nav class="sidebar">
+                <button
+                    class="snav active"
+                    id="nav-files"
+                    onclick="switchPanel('files', this)"
+                    title="Files"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                    >
+                        <path
+                            d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
+                        />
+                    </svg>
+                    <span class="snav-label">Files</span>
+                </button>
+                {{if not .NoChat}}
+                <button
+                    class="snav"
+                    id="nav-chat"
+                    onclick="switchPanel('chat', this)"
+                    title="Chat"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                    >
+                        <path
+                            d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"
+                        />
+                    </svg>
+                    <span class="snav-label">Chat</span>
+                    <span class="badge" id="chat-badge"></span>
+                </button>
+                {{end}}
+                <button
+                    class="snav"
+                    id="nav-collab"
+                    onclick="switchPanel('collab', this)"
+                    title="Collaborator"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                    >
+                        <path
+                            d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.66 0 3-4.03 3-9s-1.34-9-3-9m0 18c-1.66 0-3-4.03-3-9s1.34-9 3-9"
+                        />
+                    </svg>
+                    <span class="snav-label">Collab</span>
+                    <span class="badge" id="collab-badge"></span>
+                </button>
+                {{ if .Embedded }}
+                <button
+                    class="snav"
+                    id="nav-embedded"
+                    onclick="switchPanel('embedded', this)"
+                    title="Embedded files"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                    >
+                        <ellipse cx="12" cy="5" rx="9" ry="3" />
+                        <path d="M21 12c0 1.66-4.03 3-9 3S3 13.66 3 12" />
+                        <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5" />
+                    </svg>
+                    <span class="snav-label">Embedded</span>
+                </button>
+                {{end}} {{ if gt (len .SharedLinks) 0}}
+                <button
+                    class="snav"
+                    id="nav-share"
+                    onclick="switchPanel('share', this)"
+                    title="Shared Links"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                    >
+                        <circle cx="18" cy="5" r="3"></circle>
+                        <circle cx="6" cy="12" r="3"></circle>
+                        <circle cx="18" cy="19" r="3"></circle>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                    </svg>
+                    <span class="snav-label">Shared Links</span>
+                </button>
+                {{ end}} {{if .CLI}}
+                <button
+                    class="snav"
+                    id="nav-cli"
+                    onclick="switchPanel('cli', this)"
+                    title="Terminal"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                    >
+                        <polyline points="4 17 10 11 4 5" />
+                        <line x1="12" y1="19" x2="20" y2="19" />
+                    </svg>
+                    <span class="snav-label">CLI</span>
+                </button>
+                {{end}} {{if .Catcher}}
+                <button
+                    class="snav"
+                    id="nav-catcher"
+                    onclick="switchPanel('catcher', this)"
+                    title="Catcher"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                    >
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    </svg>
+                    <span class="snav-label">Catcher</span>
+                    <span class="badge" id="catcher-badge"></span>
+                </button>
+                {{end}}
+                <div class="sidebar-spacer"></div>
+                {{if .TTLDeadlineUnixMs}}
+                <div
+                    class="snav ttl-indicator"
+                    id="ttl-indicator"
+                    title="Self-destruct: this instance shuts down automatically when the timer reaches zero"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                    >
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7v5l3 2" />
+                    </svg>
+                    <span class="snav-label" id="ttl-remaining">--:--</span>
+                </div>
+                {{end}}
+                <button
+                    class="snav"
+                    onclick="window.open('/?goshs-info', '_blank')"
+                    title="Info"
+                    style="opacity: 0.5"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                    >
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="8" x2="12" y2="12" />
+                        <line x1="12" y1="16" x2="12.01" y2="16" />
+                    </svg>
+                    <span class="snav-label">{{.GoshsVersion}}</span>
+                </button>
+            </nav>
+
+            <!-- ═══════════ MAIN ═══════════ -->
+            <main class="main">
+                <!-- ████ FILES PANEL ████ -->
+                <section class="panel active" id="panel-files">
+                    <!-- toolbar -->
+                    <div class="files-toolbar">
+                        <div class="files-toolbar-left">
+                            <div class="breadcrumb" id="breadcrumb">
+                                {{template "breadcrumb" .}}
+                            </div>
+                        </div>
+                        <div class="files-toolbar-right">
+                            <div class="search-wrap">
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <circle cx="11" cy="11" r="8" />
+                                    <path d="M21 21l-4.35-4.35" />
+                                </svg>
+                                <input
+                                    class="search-input"
+                                    id="file-search"
+                                    type="text"
+                                    placeholder="Search files…"
+                                    oninput="filterFiles()"
+                                />
+                            </div>
+                            {{if not .ReadOnly}}
+                            <button
+                                class="btn btn-accent"
+                                onclick="openUpload()"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <polyline points="16 16 12 12 8 16" />
+                                    <line x1="12" y1="12" x2="12" y2="21" />
+                                    <path
+                                        d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"
+                                    />
+                                </svg>
+                                Upload
+                            </button>
+                            <button class="btn" onclick="openMkdir()">
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path
+                                        d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
+                                    />
+                                    <line x1="12" y1="11" x2="12" y2="17" />
+                                    <line x1="9" y1="14" x2="15" y2="14" />
+                                </svg>
+                                New folder
+                            </button>
+                            {{end}}
+                            <button
+                                class="btn"
+                                onclick="downloadBulk()"
+                                id="btn-zip"
+                                title="Download as zip"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path
+                                        d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"
+                                    />
+                                    <polyline points="7 10 12 15 17 10" />
+                                    <line x1="12" y1="15" x2="12" y2="3" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- bulk actions bar -->
+                    <div class="bulk-bar" id="bulk-bar">
+                        <span class="bulk-bar-label" id="bulk-count"
+                            >0 selected</span
+                        >
+                        <button class="btn btn-sm" onclick="downloadSelected()">
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <polyline points="7 10 12 15 17 10" />
+                                <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                            Download
+                        </button>
+                        {{if not .NoDelete}}
+                        <button
+                            class="btn btn-sm btn-danger"
+                            onclick="deleteSelected()"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <polyline points="3 6 5 6 21 6" />
+                                <path d="M19 6l-1 14H6L5 6" />
+                                <path d="M10 11v6M14 11v6M9 6V4h6v2" />
+                            </svg>
+                            Delete
+                        </button>
+                        {{end}}
+                        <div class="bulk-bar-spacer"></div>
+                        <button
+                            class="btn btn-sm btn-ghost"
+                            onclick="clearSelection()"
+                        >
+                            ✕ Clear
+                        </button>
+                    </div>
+
+                    <!-- file listing -->
+                    <div class="files-scroll">
+                        <table class="file-table" id="file-table">
+                            <thead>
+                                <tr>
+                                    {{if not .ReadOnly}}
+                                    <th class="row-check">
+                                        <input
+                                            type="checkbox"
+                                            id="chk-all"
+                                            onchange="toggleAllChecks(this)"
+                                        />
+                                    </th>
+                                    {{end}}
+                                    <th
+                                        onclick="sortTable('name')"
+                                        id="th-name"
+                                    >
+                                        Name <span class="sort-arrow">↕</span>
+                                    </th>
+                                    <th
+                                        onclick="sortTable('size')"
+                                        id="th-size"
+                                    >
+                                        Size <span class="sort-arrow">↕</span>
+                                    </th>
+                                    <th
+                                        onclick="sortTable('mtime')"
+                                        id="th-mtime"
+                                    >
+                                        Modified
+                                        <span class="sort-arrow">↕</span>
+                                    </th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="file-tbody">
+                                {{if .Subdirectory}}
+                                <tr
+                                    data-name=".."
+                                    data-size="-1"
+                                    data-mtime="0"
+                                >
+                                    {{if not .ReadOnly}}
+                                    <td class="row-check"></td>
+                                    {{end}}
+                                    <td class="fc-name">
+                                        <svg
+                                            class="file-icon dir"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                        >
+                                            <path
+                                                d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
+                                            />
+                                        </svg>
+                                        <a href="../">../</a>
+                                    </td>
+                                    <td class="fc-size">—</td>
+                                    <td class="fc-mtime">—</td>
+                                    <td></td>
+                                </tr>
+                                {{end}} {{range .Items}}
+                                <tr
+                                    data-name="{{.Name}}"
+                                    data-size="{{.SizeRaw}}"
+                                    data-mtime="{{.LastModRaw}}"
+                                    data-isdir="{{.IsDir}}"
+                                    data-value="{{.RelPath}}/{{.Name}}"
+                                    data-qr="{{.QRCode}}"
+                                >
+                                    {{if not $.ReadOnly}}
+                                    <td class="row-check">
+                                        <input
+                                            type="checkbox"
+                                            class="row-check-item"
+                                            onchange="updateBulkBar()"
+                                        />
+                                    </td>
+                                    {{end}}
+                                    <td class="fc-name">
+                                        {{if .IsDir}}
+                                        <svg
+                                            class="file-icon dir"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                        >
+                                            <path
+                                                d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
+                                            />
+                                        </svg>
+                                        {{else}} {{template "fileIcon"
+                                        .Extension}} {{end}}
+                                        <a
+                                            href="{{.Name}}{{if .IsDir}}/{{end}}"
+                                            title="{{.Name}}"
+                                            >{{.Name}}</a
+                                        >
+                                    </td>
+                                    <td class="fc-size">
+                                        {{if .IsDir}}—{{else}}{{.Size}}{{end}}
+                                    </td>
+                                    <td class="fc-mtime">{{.LastMod}}</td>
+                                    <td>
+                                        <div class="fc-actions">
+                                            {{if not .IsDir}}
+                                            <a
+                                                class="btn btn-sm"
+                                                href="{{.Name}}"
+                                                download
+                                                title="Download"
+                                            >
+                                                <svg
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="2"
+                                                >
+                                                    <polyline
+                                                        points="7 10 12 15 17 10"
+                                                    />
+                                                    <line
+                                                        x1="12"
+                                                        y1="15"
+                                                        x2="12"
+                                                        y2="3"
+                                                    />
+                                                </svg>
+                                            </a>
+                                            {{end}}
+                                            <button
+                                                class="btn btn-sm"
+                                                onclick="showQR('{{.RelPath}}/{{.Name}}')"
+                                                title="QRCode"
+                                            >
+                                                <svg
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="2"
+                                                >
+                                                    <rect
+                                                        x="3"
+                                                        y="3"
+                                                        width="7"
+                                                        height="7"
+                                                        rx="1"
+                                                    ></rect>
+                                                    <rect
+                                                        x="14"
+                                                        y="3"
+                                                        width="7"
+                                                        height="7"
+                                                        rx="1"
+                                                    ></rect>
+                                                    <rect
+                                                        x="3"
+                                                        y="14"
+                                                        width="7"
+                                                        height="7"
+                                                        rx="1"
+                                                    ></rect>
+                                                    <rect
+                                                        x="14"
+                                                        y="14"
+                                                        width="3"
+                                                        height="3"
+                                                    ></rect>
+                                                    <rect
+                                                        x="18"
+                                                        y="14"
+                                                        width="3"
+                                                        height="3"
+                                                    ></rect>
+                                                    <rect
+                                                        x="14"
+                                                        y="18"
+                                                        width="3"
+                                                        height="3"
+                                                    ></rect>
+                                                    <rect
+                                                        x="18"
+                                                        y="18"
+                                                        width="3"
+                                                        height="3"
+                                                    ></rect>
+                                                </svg>
+                                            </button>
+                                            {{ if .Auth }}
+                                            <button
+                                                class="btn btn-sm"
+                                                onclick="shareFile('{{.RelPath}}/{{.Name}}')"
+                                                title="Share link"
+                                            >
+                                                <svg
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="2"
+                                                >
+                                                    <circle
+                                                        cx="18"
+                                                        cy="5"
+                                                        r="3"
+                                                    />
+                                                    <circle
+                                                        cx="6"
+                                                        cy="12"
+                                                        r="3"
+                                                    />
+                                                    <circle
+                                                        cx="18"
+                                                        cy="19"
+                                                        r="3"
+                                                    />
+                                                    <line
+                                                        x1="8.59"
+                                                        y1="13.51"
+                                                        x2="15.42"
+                                                        y2="17.49"
+                                                    />
+                                                    <line
+                                                        x1="15.41"
+                                                        y1="6.51"
+                                                        x2="8.59"
+                                                        y2="10.49"
+                                                    />
+                                                </svg>
+                                            </button>
+                                            {{ end }} {{if and (not $.NoDelete)
+                                            (not $.ReadOnly)}}
+                                            <button
+                                                class="btn btn-sm btn-danger"
+                                                onclick="deleteFile('{{.RelPath}}/{{.Name}}',false)"
+                                                title="Delete"
+                                            >
+                                                <svg
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="2"
+                                                >
+                                                    <polyline
+                                                        points="3 6 5 6 21 6"
+                                                    />
+                                                    <path
+                                                        d="M19 6l-1 14H6L5 6"
+                                                    />
+                                                    <path
+                                                        d="M10 11v6M14 11v6M9 6V4h6v2"
+                                                    />
+                                                </svg>
+                                            </button>
+                                            {{end}}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {{end}}
+                            </tbody>
+                        </table>
+                        {{if and (eq (len .Items) 0) (not .Subdirectory)}}
+                        <div class="empty-state">
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.5"
+                            >
+                                <path
+                                    d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
+                                />
+                            </svg>
+                            <p>
+                                This directory is empty.<br />{{if not
+                                .ReadOnly}}Drag files here or click Upload to
+                                add files.{{end}}
+                            </p>
+                        </div>
+                        {{end}}
+                    </div>
+                </section>
+
+                <!-- ████ CHAT PANEL ████ -->
+                {{if not .NoChat}}
+                <section class="panel" id="panel-chat">
+                    <div class="chat-layout">
+                        <!-- Message cards below mirror the markup built in
+                             assets/js/src/chat.js (buildMessageCard). Keep the
+                             two in sync. The body carries the raw text in
+                             data-raw; chat.js renders it to markdown on load. -->
+                        <div class="chat-messages" id="chat-messages">
+                            {{if .Chat}} {{range $e := .Chat}}
+                            <div class="chat-msg" id="msg-{{$e.ID}}">
+                                <div class="chat-msg-header">
+                                    <span class="chat-msg-author"
+                                        >{{$e.Author}}</span
+                                    >
+                                    <span class="chat-msg-ts">{{$e.Time}}</span>
+                                    {{if $e.Edited}}<span
+                                        class="chat-msg-edited"
+                                        >(edited)</span
+                                    >{{end}}
+                                    <div class="chat-msg-actions">
+                                        <button
+                                            class="btn btn-sm btn-ghost"
+                                            onclick="toggleReactionPicker({{$e.ID}})"
+                                            title="Add reaction"
+                                        >
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                                width="13"
+                                                height="13"
+                                            >
+                                                <circle cx="12" cy="12" r="9" />
+                                                <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+                                                <line
+                                                    x1="9"
+                                                    y1="9"
+                                                    x2="9.01"
+                                                    y2="9"
+                                                />
+                                                <line
+                                                    x1="15"
+                                                    y1="9"
+                                                    x2="15.01"
+                                                    y2="9"
+                                                />
+                                            </svg>
+                                        </button>
+                                        <button
+                                            class="btn btn-sm btn-ghost"
+                                            onclick="copyMessage({{$e.ID}})"
+                                            title="Copy"
+                                        >
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                                width="13"
+                                                height="13"
+                                            >
+                                                <rect
+                                                    x="9"
+                                                    y="9"
+                                                    width="13"
+                                                    height="13"
+                                                    rx="2"
+                                                    ry="2"
+                                                />
+                                                <path
+                                                    d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"
+                                                />
+                                            </svg>
+                                        </button>
+                                        <button
+                                            class="btn btn-sm btn-danger"
+                                            onclick="deleteMessage({{$e.ID}})"
+                                            title="Delete"
+                                        >
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                                width="13"
+                                                height="13"
+                                            >
+                                                <polyline
+                                                    points="3 6 5 6 21 6"
+                                                />
+                                                <path d="M19 6l-1 14H6L5 6" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div
+                                    class="chat-msg-body"
+                                    data-raw="{{$e.Content}}"
+                                ></div>
+                                <div
+                                    class="chat-msg-reactions"
+                                    data-reactions="{{$e.ReactionsJSON}}"
+                                ></div>
+                            </div>
+                            {{end}} {{else}}
+                            <div class="chat-empty" id="chat-empty">
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                >
+                                    <path
+                                        d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"
+                                    />
+                                </svg>
+                                <p>
+                                    No messages yet.<br />Say hello to your team
+                                    below. Markdown and emoji are supported.
+                                </p>
+                            </div>
+                            {{end}}
+                        </div>
+                        <div class="chat-composer">
+                            <div class="chat-composer-bar">
+                                <span class="chat-nick-label"
+                                    >as <b id="chat-nick">anon</b></span
+                                >
+                                <button
+                                    class="btn btn-sm btn-ghost"
+                                    onclick="setNick()"
+                                    title="Change nickname"
+                                >
+                                    edit
+                                </button>
+                                <button
+                                    class="btn btn-sm btn-ghost chat-notify-btn"
+                                    id="chat-notify-btn"
+                                    onclick="toggleNotifications()"
+                                    title="Enable desktop notifications for new messages"
+                                >
+                                    🔕
+                                </button>
+                            </div>
+                            <div
+                                class="chat-editing"
+                                id="chat-editing"
+                                hidden
+                            >
+                                <span
+                                    >Editing your message ·
+                                    <b>Esc</b> to cancel</span
+                                >
+                                <button
+                                    class="btn btn-sm btn-ghost"
+                                    onclick="cancelEdit()"
+                                >
+                                    cancel
+                                </button>
+                            </div>
+                            <!-- Thumbnails of images pasted into the composer;
+                                 appended below the text when the message is
+                                 sent. Populated by chat.js (renderAttachments). -->
+                            <div
+                                class="chat-attachments"
+                                id="chat-attachments"
+                            ></div>
+                            <div class="chat-input-wrap">
+                                <!-- Emoji autosuggest popover, filled by chat.js
+                                     while you type a :shortcode. -->
+                                <div
+                                    class="chat-suggest"
+                                    id="chat-suggest"
+                                    hidden
+                                ></div>
+                                <textarea
+                                    class="chat-textarea"
+                                    id="chat-input"
+                                    placeholder="Message your team… (Markdown + emoji, :shortcode: for emoji, paste images, Enter to send, Shift+Enter for newline, ↑ to edit your last)"
+                                    rows="3"
+                                ></textarea>
+                            </div>
+                            <div class="chat-send-actions">
+                                <button
+                                    class="btn btn-accent"
+                                    onclick="sendChat()"
+                                >
+                                    Send
+                                </button>
+                                {{if .ChatUpload}}
+                                <button
+                                    class="btn"
+                                    onclick="openChatUpload()"
+                                    title="Attach a file (stored on the server, linked in chat)"
+                                >
+                                    📎 Attach
+                                </button>
+                                <input
+                                    type="file"
+                                    id="chat-file-input"
+                                    hidden
+                                    onchange="handleChatFile(event)"
+                                />
+                                {{end}}
+                                <button class="btn" onclick="downloadChat()">
+                                    Export
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                {{end}}
+
+                <!-- ████ COLLABORATOR PANEL ████ -->
+                <section class="panel" id="panel-collab">
+                    <div class="collab-layout">
+                        <div class="collab-tabs">
+                            <div
+                                class="ctab active"
+                                onclick="switchCollab('http', this)"
+                            >
+                                <svg
+                                    width="13"
+                                    height="13"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path
+                                        d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"
+                                    />
+                                    <polyline points="9 22 9 12 15 12 15 22" />
+                                </svg>
+                                HTTP log
+                                <span class="cbadge" id="http-badge">0</span>
+                            </div>
+                            <div
+                                class="ctab"
+                                onclick="switchCollab('dns', this)"
+                            >
+                                <svg
+                                    width="13"
+                                    height="13"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path
+                                        d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.66 0 3-4.03 3-9s-1.34-9-3-9m0 18c-1.66 0-3-4.03-3-9s1.34-9 3-9"
+                                    />
+                                </svg>
+                                DNS log
+                                <span class="cbadge" id="dns-badge">0</span>
+                            </div>
+                            <div
+                                class="ctab"
+                                onclick="switchCollab('smtp', this)"
+                            >
+                                <svg
+                                    width="13"
+                                    height="13"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path
+                                        d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"
+                                    />
+                                    <polyline points="22,6 12,13 2,6" />
+                                </svg>
+                                SMTP inbox
+                                <span class="cbadge" id="smtp-badge">0</span>
+                            </div>
+                            <div
+                                class="ctab"
+                                onclick="switchCollab('smb', this)"
+                            >
+                                <svg
+                                    width="13"
+                                    height="13"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path
+                                        d="M3 7h5l2 3h11v9a2 2 0 0 1-2 2H3z"
+                                    />
+                                    <path d="M3 7V5a2 2 0 0 1 2-2h3l2 3" />
+                                </svg>
+                                SMB log
+                                <span class="cbadge" id="smb-badge">0</span>
+                            </div>
+                            <div
+                                class="ctab"
+                                onclick="switchCollab('ldap', this)"
+                            >
+                                <svg
+                                    width="13"
+                                    height="13"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <ellipse cx="12" cy="5" rx="9" ry="3" />
+                                    <path
+                                        d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"
+                                    />
+                                    <path
+                                        d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"
+                                    />
+                                </svg>
+                                LDAP log
+                                <span class="cbadge" id="ldap-badge">0</span>
+                            </div>
+                            <div
+                                style="
+                                    margin-left: auto;
+                                    display: flex;
+                                    align-items: center;
+                                    gap: 8px;
+                                    padding: 0 4px;
+                                "
+                            >
+                                <button
+                                    class="btn btn-sm"
+                                    onclick="exportAllLogs()"
+                                    title="Export all logs as JSON"
+                                >
+                                    Download All
+                                </button>
+                                <div class="live-dot" id="collab-dot"></div>
+                                <span class="status-text" id="collab-status"
+                                    >connecting…</span
+                                >
+                            </div>
+                        </div>
+
+                        <!-- HTTP cpanel -->
+                        <div class="cpanel active" id="cpanel-http">
+                            <div class="http-toolbar">
+                                <div class="search-wrap">
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
+                                        <circle cx="11" cy="11" r="8" />
+                                        <path d="M21 21l-4.35-4.35" />
+                                    </svg>
+                                    <input
+                                        class="search-input"
+                                        id="http-search"
+                                        type="text"
+                                        placeholder="filter…"
+                                        oninput="filterHTTP()"
+                                    />
+                                </div>
+                                <div
+                                    style="
+                                        margin-left: auto;
+                                        display: flex;
+                                        gap: 6px;
+                                    "
+                                >
+                                    <button
+                                        class="btn btn-sm"
+                                        onclick="exportHTTP()"
+                                    >
+                                        Export
+                                    </button>
+                                    <button
+                                        class="btn btn-sm btn-danger"
+                                        onclick="clearHTTP()"
+                                    >
+                                        Clear
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="http-scroll">
+                                <table class="http-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Time</th>
+                                            <th>Method</th>
+                                            <th>Status</th>
+                                            <th>URL</th>
+                                            <th>Source</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="http-tbody">
+                                        <tr id="http-empty-row">
+                                            <td colspan="6">
+                                                <div
+                                                    class="empty-state"
+                                                    style="padding: 32px"
+                                                >
+                                                    <svg
+                                                        viewBox="0 0 24 24"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        stroke-width="1.5"
+                                                        style="
+                                                            width: 32px;
+                                                            height: 32px;
+                                                        "
+                                                    >
+                                                        <path
+                                                            d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"
+                                                        />
+                                                    </svg>
+                                                    <p>
+                                                        No HTTP requests yet.<br />Requests
+                                                        will appear here in
+                                                        real-time.
+                                                    </p>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- DNS cpanel -->
+                        <div class="cpanel" id="cpanel-dns">
+                            <div class="dns-stats">
+                                <div class="dns-stat">
+                                    <div
+                                        class="dns-stat-val"
+                                        id="dns-cnt-total"
+                                    >
+                                        0
+                                    </div>
+                                    <div class="dns-stat-label">Total</div>
+                                </div>
+                                <div class="dns-stat">
+                                    <div
+                                        class="dns-stat-val"
+                                        id="dns-cnt-a"
+                                        style="color: var(--green)"
+                                    >
+                                        0
+                                    </div>
+                                    <div class="dns-stat-label">A</div>
+                                </div>
+                                <div class="dns-stat">
+                                    <div
+                                        class="dns-stat-val"
+                                        id="dns-cnt-mx"
+                                        style="color: var(--warn)"
+                                    >
+                                        0
+                                    </div>
+                                    <div class="dns-stat-label">MX</div>
+                                </div>
+                                <div class="dns-stat">
+                                    <div
+                                        class="dns-stat-val"
+                                        id="dns-cnt-txt"
+                                        style="color: var(--purple)"
+                                    >
+                                        0
+                                    </div>
+                                    <div class="dns-stat-label">TXT</div>
+                                </div>
+                                <div class="dns-stat">
+                                    <div
+                                        class="dns-stat-val"
+                                        id="dns-cnt-other"
+                                        style="color: var(--text2)"
+                                    >
+                                        0
+                                    </div>
+                                    <div class="dns-stat-label">Other</div>
+                                </div>
+                                <div
+                                    style="
+                                        margin-left: auto;
+                                        display: flex;
+                                        align-items: center;
+                                        gap: 8px;
+                                    "
+                                >
+                                    <div class="search-wrap">
+                                        <svg
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                        >
+                                            <circle cx="11" cy="11" r="8" />
+                                            <path d="M21 21l-4.35-4.35" />
+                                        </svg>
+                                        <input
+                                            class="search-input"
+                                            id="dns-search"
+                                            type="text"
+                                            placeholder="filter…"
+                                            oninput="renderDNS()"
+                                        />
+                                    </div>
+                                    <button
+                                        class="btn btn-sm"
+                                        onclick="exportDNS()"
+                                    >
+                                        Export
+                                    </button>
+                                    <button
+                                        class="btn btn-sm btn-danger"
+                                        onclick="clearDNS()"
+                                    >
+                                        Clear
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="dns-scroll">
+                                <table class="dns-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Time</th>
+                                            <th>Type</th>
+                                            <th>Query</th>
+                                            <th>Source</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dns-tbody">
+                                        <tr id="dns-empty-row">
+                                            <td colspan="4">
+                                                <div
+                                                    class="empty-state"
+                                                    style="padding: 32px"
+                                                >
+                                                    <svg
+                                                        viewBox="0 0 24 24"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        stroke-width="1.5"
+                                                        style="
+                                                            width: 32px;
+                                                            height: 32px;
+                                                        "
+                                                    >
+                                                        <path
+                                                            d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3"
+                                                        />
+                                                    </svg>
+                                                    <p>No DNS queries yet.</p>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- SMTP cpanel -->
+                        <div class="cpanel" id="cpanel-smtp">
+                            <div class="http-toolbar">
+                                <div class="search-wrap">
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
+                                        <circle cx="11" cy="11" r="8" />
+                                        <path d="M21 21l-4.35-4.35" />
+                                    </svg>
+                                    <input
+                                        class="search-input"
+                                        id="smtp-search"
+                                        type="text"
+                                        placeholder="filter…"
+                                        oninput="renderSMTP()"
+                                    />
+                                </div>
+                                <div
+                                    style="
+                                        margin-left: auto;
+                                        display: flex;
+                                        gap: 6px;
+                                    "
+                                >
+                                    <button
+                                        class="btn btn-sm"
+                                        onclick="exportSMTP()"
+                                    >
+                                        Export
+                                    </button>
+                                    <button
+                                        class="btn btn-sm btn-danger"
+                                        onclick="clearSMTP()"
+                                    >
+                                        Clear
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="smtp-scroll" id="smtp-inbox">
+                                <div class="empty-state" id="smtp-empty">
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                    >
+                                        <path
+                                            d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"
+                                        />
+                                        <polyline points="22,6 12,13 2,6" />
+                                    </svg>
+                                    <p>No emails received yet.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SMB cpanel -->
+                        <div class="cpanel" id="cpanel-smb">
+                            <div class="http-toolbar">
+                                <div class="search-wrap">
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
+                                        <circle cx="11" cy="11" r="8" />
+                                        <path d="M21 21l-4.35-4.35" />
+                                    </svg>
+                                    <input
+                                        class="search-input"
+                                        id="smb-search"
+                                        type="text"
+                                        placeholder="filter…"
+                                        oninput="renderSMB()"
+                                    />
+                                </div>
+                                <div
+                                    style="
+                                        margin-left: auto;
+                                        display: flex;
+                                        gap: 6px;
+                                    "
+                                >
+                                    <button
+                                        class="btn btn-sm"
+                                        onclick="exportSMB()"
+                                    >
+                                        Export
+                                    </button>
+                                    <button
+                                        class="btn btn-sm btn-danger"
+                                        onclick="clearSMB()"
+                                    >
+                                        Clear
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="smb-scroll" id="smb-inbox">
+                                <div class="empty-state" id="smb-empty">
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                    >
+                                        <path
+                                            d="M3 7h5l2 3h11v9a2 2 0 0 1-2 2H3z"
+                                        />
+                                        <path d="M3 7V5a2 2 0 0 1 2-2h3l2 3" />
+                                        <line x1="8" y1="14" x2="16" y2="14" />
+                                    </svg>
+                                    <p>No SMB logs found.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- LDAP cpanel -->
+                        <div class="cpanel" id="cpanel-ldap">
+                            <div class="http-toolbar">
+                                <div class="search-wrap">
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
+                                        <circle cx="11" cy="11" r="8" />
+                                        <path d="M21 21l-4.35-4.35" />
+                                    </svg>
+                                    <input
+                                        class="search-input"
+                                        id="ldap-search"
+                                        type="text"
+                                        placeholder="filter…"
+                                        oninput="renderLDAP()"
+                                    />
+                                </div>
+                                <div
+                                    style="
+                                        margin-left: auto;
+                                        display: flex;
+                                        gap: 6px;
+                                    "
+                                >
+                                    <button
+                                        class="btn btn-sm"
+                                        onclick="exportLDAP()"
+                                    >
+                                        Export
+                                    </button>
+                                    <button
+                                        class="btn btn-sm btn-danger"
+                                        onclick="clearLDAP()"
+                                    >
+                                        Clear
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="smb-scroll" id="ldap-inbox">
+                                <div class="empty-state" id="ldap-empty">
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                    >
+                                        <ellipse cx="12" cy="5" rx="9" ry="3" />
+                                        <path
+                                            d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"
+                                        />
+                                        <path
+                                            d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"
+                                        />
+                                    </svg>
+                                    <p>No LDAP events yet.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ████ EMBEDDED FILES PANEL ████ -->
+                <section class="panel" id="panel-embedded">
+                    <div class="files-toolbar">
+                        <div class="files-toolbar-left">
+                            <span
+                                style="
+                                    font-family: var(--mono);
+                                    font-size: 12px;
+                                    color: var(--text2);
+                                "
+                            >
+                                Read-only — compiled into binary
+                            </span>
+                        </div>
+                        <div class="files-toolbar-right">
+                            <div class="search-wrap">
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <circle cx="11" cy="11" r="8" />
+                                    <path d="M21 21l-4.35-4.35" />
+                                </svg>
+                                <input
+                                    class="search-input"
+                                    id="emb-search"
+                                    type="text"
+                                    placeholder="Search embedded…"
+                                    oninput="filterEmbedded()"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="files-scroll">
+                        <table class="file-table" id="emb-table">
+                            <thead>
+                                <tr>
+                                    <th
+                                        onclick="sortEmbedded('name')"
+                                        id="emb-th-name"
+                                    >
+                                        Name <span class="sort-arrow">↕</span>
+                                    </th>
+                                    <th
+                                        onclick="sortEmbedded('size')"
+                                        id="emb-th-size"
+                                    >
+                                        Size <span class="sort-arrow">↕</span>
+                                    </th>
+                                    <th
+                                        onclick="sortEmbedded('mtime')"
+                                        id="emb-th-mtime"
+                                    >
+                                        Modified
+                                        <span class="sort-arrow">↕</span>
+                                    </th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="emb-tbody">
+                                {{if .EmbeddedItems}} {{range .EmbeddedItems}}
+                                <tr
+                                    data-name="{{.Name}}"
+                                    data-size="{{.SizeRaw}}"
+                                    data-mtime="{{.LastModRaw}}"
+                                    data-isdir="{{.IsDir}}"
+                                >
+                                    <td class="fc-name">
+                                        {{if .IsDir}}
+                                        <svg
+                                            class="file-icon dir"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                        >
+                                            <path
+                                                d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
+                                            />
+                                        </svg>
+                                        {{else}} {{template "fileIcon"
+                                        .Extension}} {{end}}
+                                        <a
+                                            href="{{.Name}}?embedded"
+                                            title="{{.Name}}"
+                                            target="_blank"
+                                            >{{.Name}}</a
+                                        >
+                                    </td>
+                                    <td class="fc-size">
+                                        {{if .IsDir}}—{{else}}{{.Size}}{{end}}
+                                    </td>
+                                    <td class="fc-mtime">{{.LastMod}}</td>
+                                    <td>
+                                        <div class="fc-actions">
+                                            {{if not .IsDir}}
+                                            <a
+                                                class="btn btn-sm"
+                                                href="{{.Name}}?embedded"
+                                                download
+                                                title="Download"
+                                            >
+                                                <svg
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="2"
+                                                >
+                                                    <polyline
+                                                        points="7 10 12 15 17 10"
+                                                    />
+                                                    <line
+                                                        x1="12"
+                                                        y1="15"
+                                                        x2="12"
+                                                        y2="3"
+                                                    />
+                                                </svg>
+                                            </a>
+                                            <button
+                                                class="btn btn-sm"
+                                                onclick="copyEmbLink('{{.Name}}')"
+                                                title="Copy link"
+                                            >
+                                                <svg
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="2"
+                                                >
+                                                    <rect
+                                                        x="9"
+                                                        y="9"
+                                                        width="13"
+                                                        height="13"
+                                                        rx="2"
+                                                    />
+                                                    <path
+                                                        d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"
+                                                    />
+                                                </svg>
+                                            </button>
+                                            {{end}}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {{end}} {{else}}
+                                <tr id="emb-empty-row">
+                                    <td colspan="4">
+                                        <div class="empty-state">
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="1.5"
+                                            >
+                                                <ellipse
+                                                    cx="12"
+                                                    cy="5"
+                                                    rx="9"
+                                                    ry="3"
+                                                />
+                                                <path
+                                                    d="M21 12c0 1.66-4.03 3-9 3S3 13.66 3 12"
+                                                />
+                                                <path
+                                                    d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"
+                                                />
+                                            </svg>
+                                            <p>
+                                                No embedded files.<br />Compile
+                                                with embedded assets to populate
+                                                this view.
+                                            </p>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {{end}}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- ████ SHARE LINKS PANEL ████ -->
+                <section class="panel" id="panel-share">
+                    <div class="share-layout">
+                        {{ if gt (len .SharedLinks) 0 }}
+                        <div class="share-cards" id="share-cards">
+                            {{ range $token, $link := .SharedLinks }}
+                            <div class="share-card" id="share-card-{{$token}}">
+                                <div class="share-card-header">
+                                    <div class="share-card-title">
+                                        {{ if $link.IsDir }}
+                                        <svg
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            width="14"
+                                            height="14"
+                                            style="color: var(--warn)"
+                                        >
+                                            <path
+                                                d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
+                                            />
+                                        </svg>
+                                        {{ else }}
+                                        <svg
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            width="14"
+                                            height="14"
+                                            style="color: var(--info)"
+                                        >
+                                            <path
+                                                d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"
+                                            />
+                                            <polyline points="13 2 13 9 20 9" />
+                                        </svg>
+                                        {{ end }}
+                                        <span class="share-card-path"
+                                            >{{ $link.FilePath }}</span
+                                        >
+                                    </div>
+                                    <div class="share-card-actions">
+                                        <button
+                                            class="btn btn-sm btn-ghost"
+                                            onclick="showShareQR('{{$token}}')"
+                                            title="Show QR"
+                                        >
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                                width="13"
+                                                height="13"
+                                            >
+                                                <rect
+                                                    x="3"
+                                                    y="3"
+                                                    width="7"
+                                                    height="7"
+                                                    rx="1"
+                                                />
+                                                <rect
+                                                    x="14"
+                                                    y="3"
+                                                    width="7"
+                                                    height="7"
+                                                    rx="1"
+                                                />
+                                                <rect
+                                                    x="3"
+                                                    y="14"
+                                                    width="7"
+                                                    height="7"
+                                                    rx="1"
+                                                />
+                                                <rect
+                                                    x="14"
+                                                    y="14"
+                                                    width="3"
+                                                    height="3"
+                                                />
+                                                <rect
+                                                    x="18"
+                                                    y="14"
+                                                    width="3"
+                                                    height="3"
+                                                />
+                                                <rect
+                                                    x="14"
+                                                    y="18"
+                                                    width="3"
+                                                    height="3"
+                                                />
+                                                <rect
+                                                    x="18"
+                                                    y="18"
+                                                    width="3"
+                                                    height="3"
+                                                />
+                                            </svg>
+                                        </button>
+                                        <button
+                                            class="btn btn-sm btn-danger"
+                                            onclick="deleteShareLink('{{$token}}', '{{$link.FilePath}}')"
+                                            title="Delete"
+                                        >
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                                width="13"
+                                                height="13"
+                                            >
+                                                <polyline
+                                                    points="3 6 5 6 21 6"
+                                                />
+                                                <path d="M19 6l-1 14H6L5 6" />
+                                                <path
+                                                    d="M10 11v6M14 11v6M9 6V4h6v2"
+                                                />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="share-card-body">
+                                    <div class="share-card-meta">
+                                        <div class="share-meta-item">
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                                width="12"
+                                                height="12"
+                                            >
+                                                <circle
+                                                    cx="12"
+                                                    cy="12"
+                                                    r="10"
+                                                />
+                                                <polyline
+                                                    points="12 6 12 12 16 14"
+                                                />
+                                            </svg>
+                                            <span
+                                                >Expires
+                                                <span
+                                                    class="share-expiry-rel"
+                                                    data-expires="{{ $link.Expires.Unix }}"
+                                                ></span
+                                            ></span>
+                                            <span class="share-expiry-abs"
+                                                >{{ $link.Expires.Format
+                                                "2006-01-02 15:04:05" }}</span
+                                            >
+                                        </div>
+                                        <div class="share-meta-item">
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                                width="12"
+                                                height="12"
+                                            >
+                                                <path
+                                                    d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"
+                                                />
+                                                <polyline
+                                                    points="7 10 12 15 17 10"
+                                                />
+                                                <line
+                                                    x1="12"
+                                                    y1="15"
+                                                    x2="12"
+                                                    y2="3"
+                                                />
+                                            </svg>
+                                            {{ if eq $link.DownloadLimit -1 }}
+                                            <span>Unlimited downloads</span>
+                                            {{ else }} {{ $used :=
+                                            $link.Downloaded }} {{ $left := sub
+                                            $link.DownloadLimit $used }}
+                                            <span
+                                                >{{ $left }} / {{
+                                                $link.DownloadLimit }}
+                                                remaining</span
+                                            >
+                                            <div class="share-dl-bar">
+                                                <div
+                                                    class="share-dl-bar-fill"
+                                                    style="width: {{ percent $used $link.DownloadLimit }}%"
+                                                ></div>
+                                            </div>
+                                            {{ end }}
+                                        </div>
+                                    </div>
+                                    <div class="share-card-url">
+                                        <span
+                                            class="share-token-url"
+                                            id="share-url-{{$token}}"
+                                        ></span>
+                                        <button
+                                            class="btn btn-sm btn-ghost"
+                                            onclick="copyShareUrl('{{$token}}')"
+                                            title="Copy URL"
+                                        >
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                                width="12"
+                                                height="12"
+                                            >
+                                                <rect
+                                                    x="9"
+                                                    y="9"
+                                                    width="13"
+                                                    height="13"
+                                                    rx="2"
+                                                    ry="2"
+                                                />
+                                                <path
+                                                    d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"
+                                                />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {{ end }}
+                        </div>
+                        {{ else }}
+                        <div class="empty-state">
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.5"
+                            >
+                                <circle cx="18" cy="5" r="3" />
+                                <circle cx="6" cy="12" r="3" />
+                                <circle cx="18" cy="19" r="3" />
+                                <line
+                                    x1="8.59"
+                                    y1="13.51"
+                                    x2="15.42"
+                                    y2="17.49"
+                                />
+                                <line
+                                    x1="15.41"
+                                    y1="6.51"
+                                    x2="8.59"
+                                    y2="10.49"
+                                />
+                            </svg>
+                            <p>No active shared links.</p>
+                        </div>
+                        {{ end }}
+                    </div>
+                </section>
+
+                <!-- ████ CLI PANEL ████ -->
+                {{if .CLI}}
+                <section class="panel" id="panel-cli">
+                    <div class="cli-layout">
+                        <div class="cli-output" id="cli-output">
+                            <p class="cli-line sys">
+                                goshs {{.GoshsVersion}} — command interface
+                                ready
+                            </p>
+                            <p class="cli-line sys">
+                                type a command and press Enter
+                            </p>
+                        </div>
+                        <div class="cli-input-row">
+                            <span class="cli-prompt">goshs@{{.AbsPath}} $</span>
+                            <input
+                                class="cli-input"
+                                id="cli-input"
+                                type="text"
+                                placeholder="command…"
+                                autocomplete="off"
+                                spellcheck="false"
+                            />
+                        </div>
+                    </div>
+                </section>
+                {{end}} {{if .Catcher}}
+                <!-- ████ CATCHER PANEL ████ -->
+                <section class="panel" id="panel-catcher">
+                    <div class="catcher-layout">
+                        <div class="catcher-tabs" id="catcher-tabs">
+                            <div
+                                class="ctab active"
+                                onclick="switchCatcherTab('generator', this)"
+                            >
+                                Generator
+                            </div>
+                            <div
+                                class="ctab ctab-add"
+                                onclick="spawnListenerTab()"
+                                title="New listener"
+                            >
+                                +
+                            </div>
+                        </div>
+
+                        <!-- Generator sub-panel -->
+                        <div class="cpanel active" id="cpanel-generator">
+                            <div class="gen-layout">
+                                <div class="gen-row">
+                                    <label for="gen-ip">IP</label>
+                                    <input
+                                        type="text"
+                                        id="gen-ip"
+                                        value=""
+                                        oninput="updateGeneratorOutput()"
+                                    />
+                                </div>
+                                <div class="gen-row">
+                                    <label for="gen-port">Port</label>
+                                    <input
+                                        type="number"
+                                        id="gen-port"
+                                        value="4444"
+                                        oninput="updateGeneratorOutput()"
+                                    />
+                                </div>
+                                <div class="gen-row">
+                                    <label for="gen-shell">Shell</label>
+                                    <select
+                                        id="gen-shell"
+                                        onchange="updateGeneratorOutput()"
+                                    ></select>
+                                </div>
+                                <div class="gen-row">
+                                    <label for="gen-encoding">Encoding</label>
+                                    <select
+                                        id="gen-encoding"
+                                        onchange="updateGeneratorOutput()"
+                                    >
+                                        <option value="none">None</option>
+                                        <option value="url">URL Encode</option>
+                                        <option value="base64">Base64</option>
+                                    </select>
+                                </div>
+                                <div class="gen-output-wrap">
+                                    <div class="gen-output-header">
+                                        <span>Command</span>
+                                        <button
+                                            class="gen-copy-btn"
+                                            onclick="copyGeneratorOutput()"
+                                        >
+                                            Copy
+                                        </button>
+                                    </div>
+                                    <pre
+                                        class="gen-output"
+                                        id="gen-output"
+                                    ></pre>
+                                </div>
+                                <div class="gen-listener-wrap">
+                                    <div class="gen-output-header">
+                                        <span>Listener</span>
+                                        <button
+                                            class="gen-copy-btn"
+                                            onclick="copyListenerCommand()"
+                                        >
+                                            Copy
+                                        </button>
+                                    </div>
+                                    <pre
+                                        class="gen-output"
+                                        id="gen-listener-output"
+                                    ></pre>
+                                </div>
+                            </div>
+                            <div class="gen-credit">
+                                Payload templates inspired by
+                                <a
+                                    href="https://revshells.com"
+                                    target="_blank"
+                                    rel="noopener"
+                                    >revshells.com</a
+                                >
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                {{end}}
+            </main>
+        </div>
+
+        <!-- ═══════════ MODALS ═══════════ -->
+
+        <!-- Upload modal -->
+        <div class="modal-backdrop" id="upload-modal">
+            <div class="modal">
+                <div class="modal-header">
+                    <span class="modal-title">Upload files</span>
+                    <button
+                        class="modal-close"
+                        onclick="closeModal('upload-modal')"
+                    >
+                        ✕
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="drop-area" id="modal-drop-area">
+                        <input
+                            type="file"
+                            id="file-input"
+                            multiple
+                            onchange="handleFileSelect(this.files)"
+                        />
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                        >
+                            <polyline points="16 16 12 12 8 16" />
+                            <line x1="12" y1="12" x2="12" y2="21" />
+                            <path
+                                d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"
+                            />
+                        </svg>
+                        <p>Click to select or drag files here</p>
+                        <p class="hint">Files &amp; folders supported</p>
+                    </div>
+                    <input
+                        type="file"
+                        id="folder-input"
+                        webkitdirectory
+                        multiple
+                        hidden
+                        onchange="handleFileSelect(this.files)"
+                    />
+                    <button
+                        class="btn upload-folder-btn"
+                        type="button"
+                        onclick="document.getElementById('folder-input').click()"
+                    >
+                        📁 Select folder
+                    </button>
+                    <div id="upload-file-list"></div>
+                    <div class="progress-bar-wrap" id="upload-progress-wrap">
+                        <div
+                            class="progress-bar"
+                            id="upload-progress-bar"
+                        ></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn" onclick="closeModal('upload-modal')">
+                        Cancel
+                    </button>
+                    <button class="btn btn-accent" onclick="startUpload()">
+                        Upload
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mkdir modal -->
+        <div class="modal-backdrop" id="mkdir-modal">
+            <div class="modal" style="min-width: 360px">
+                <div class="modal-header">
+                    <span class="modal-title">New folder</span>
+                    <button
+                        class="modal-close"
+                        onclick="closeModal('mkdir-modal')"
+                    >
+                        ✕
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label">Folder name</label>
+                    <input
+                        class="form-input"
+                        id="mkdir-input"
+                        type="text"
+                        placeholder="e.g. uploads"
+                        onkeydown="if (event.key === 'Enter') createDir();"
+                    />
+                </div>
+                <div class="modal-footer">
+                    <button class="btn" onclick="closeModal('mkdir-modal')">
+                        Cancel
+                    </button>
+                    <button class="btn btn-accent" onclick="createDir()">
+                        Create
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- QR modal -->
+        <div class="modal-backdrop" id="qr-modal">
+            <div class="modal" style="min-width: 320px; max-width: 340px">
+                <div class="modal-header">
+                    <span class="modal-title">QR Code</span>
+                    <button
+                        class="modal-close"
+                        onclick="closeModal('qr-modal')"
+                    >
+                        ✕
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="qr-container">
+                        <img
+                            id="qr-canvas"
+                            alt="QR Code"
+                            style="width: 200px; height: 200px"
+                        />
+                    </div>
+                    <div
+                        style="
+                            font-family: var(--mono);
+                            font-size: 11px;
+                            color: var(--text2);
+                            text-align: center;
+                            word-break: break-all;
+                        "
+                        id="qr-url"
+                    ></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Share link modal -->
+        <div class="modal-backdrop" id="share-modal">
+            <div class="modal">
+                <div class="modal-header">
+                    <span class="modal-title">Share link</span>
+                    <button
+                        class="modal-close"
+                        onclick="closeModal('share-modal')"
+                    >
+                        ✕
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="share-opts">
+                        <div class="share-opt-row">
+                            <label>Download limit (0 = unlimited)</label>
+                            <input
+                                type="number"
+                                id="share-limit"
+                                value="0"
+                                min="0"
+                            />
+                        </div>
+                        <div class="share-opt-row">
+                            <label>Expire after (minutes, default = 60)</label>
+                            <input
+                                type="number"
+                                id="share-expire"
+                                value="60"
+                                min="0"
+                            />
+                        </div>
+                    </div>
+                    <div class="share-link-result" id="share-result"></div>
+                    <div class="share-link-result" id="share-result-qr">
+                        <img
+                            id="share-qr-canvas"
+                            alt="QR Code"
+                            style="width: 200px; height: 200px"
+                        />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn" onclick="closeModal('share-modal')">
+                        Close
+                    </button>
+                    <button
+                        class="btn btn-accent"
+                        onclick="generateShareLink()"
+                    >
+                        Generate
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Drop overlay -->
+        <div class="dropzone-overlay" id="drop-overlay">
+            <div class="dropzone-box">
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                >
+                    <polyline points="16 16 12 12 8 16" />
+                    <line x1="12" y1="12" x2="12" y2="21" />
+                    <path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3" />
+                </svg>
+                <p>Drop files to upload</p>
+                <small>Release to start uploading</small>
+            </div>
+        </div>
+
+        <!-- Markdown preview modal -->
+        <div class="modal-backdrop" id="md-modal">
+            <div class="modal" style="max-width: 900px; max-height: 90vh">
+                <div class="modal-header">
+                    <span class="modal-title" id="md-title"></span>
+                    <button
+                        class="modal-close"
+                        onclick="closeModal('md-modal')"
+                    >
+                        ✕
+                    </button>
+                </div>
+                <div
+                    class="modal-body"
+                    style="overflow-y: auto; max-height: calc(90vh - 60px)"
+                >
+                    <div id="md-content" class="md-body"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Context menu -->
+        <div class="ctx-menu" id="ctx-menu">
+            <div class="ctx-item" id="ctx-open">
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                >
+                    <path
+                        d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"
+                    />
+                    <polyline points="15 3 21 3 21 9" />
+                    <line x1="10" y1="14" x2="21" y2="3" /></svg
+                >Open
+            </div>
+            <div class="ctx-item" id="ctx-download">
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                >
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" /></svg
+                >Download
+            </div>
+            <div class="ctx-item" id="ctx-preview" style="display: none">
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                >
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" /></svg
+                >Preview
+            </div>
+            <div class="ctx-item" id="ctx-share">
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                >
+                    <circle cx="18" cy="5" r="3" />
+                    <circle cx="6" cy="12" r="3" />
+                    <circle cx="18" cy="19" r="3" />
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" /></svg
+                >Share link
+            </div>
+            <div class="ctx-sep"></div>
+            <div class="ctx-item danger" id="ctx-delete">
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                >
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14H6L5 6" />
+                    <path d="M10 11v6M14 11v6M9 6V4h6v2" /></svg
+                >Delete
+            </div>
+        </div>
+
+        <!-- Toast container -->
+        <div class="toast-container" id="toast-container"></div>
+
+        <!-- ═══════════ TEMPLATES ═══════════ -->
+        {{define "breadcrumb"}}
+        <span class="bc-part root" onclick="navigateTo('/')">~</span>
+        {{range .BreadcrumbParts}}
+        <span class="bc-sep">/</span>
+        <span class="bc-part" onclick="navigateTo('{{.Path}}')">{{.Name}}</span>
+        {{end}} {{end}} {{define "fileIcon"}} {{if eq . ".jpg" ".jpeg" ".png"
+        ".gif" ".svg" ".webp" ".bmp" ".ico"}}
+        <svg
+            class="file-icon img"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+        >
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
+        </svg>
+        {{else if eq . ".pdf" ".doc" ".docx" ".txt" ".md" ".rst" ".odt"}}
+        <svg
+            class="file-icon doc"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+        >
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" />
+            <line x1="16" y1="17" x2="8" y2="17" />
+            <polyline points="10 9 9 9 8 9" />
+        </svg>
+        {{else if eq . ".zip" ".tar" ".gz" ".bz2" ".7z" ".rar" ".xz"}}
+        <svg
+            class="file-icon arch"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+        >
+            <polyline points="21 8 21 21 3 21 3 8" />
+            <rect x="1" y="3" width="22" height="5" />
+            <line x1="10" y1="12" x2="14" y2="12" />
+        </svg>
+        {{else if eq . ".go" ".py" ".js" ".ts" ".rs" ".c" ".cpp" ".h" ".java"
+        ".rb" ".sh" ".php" ".cs" ".swift"}}
+        <svg
+            class="file-icon code"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+        >
+            <polyline points="16 18 22 12 16 6" />
+            <polyline points="8 6 2 12 8 18" />
+        </svg>
+        {{else if eq . ".mp4" ".mkv" ".avi" ".mov" ".webm" ".flv"}}
+        <svg
+            class="file-icon vid"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+        >
+            <polygon points="23 7 16 12 23 17 23 7" />
+            <rect x="1" y="5" width="15" height="14" rx="2" />
+        </svg>
+        {{else if eq . ".exe" ".elf" ".bin" ".so" ".dll" ".out"}}
+        <svg
+            class="file-icon bin"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+        >
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <path d="M8 21h8M12 17v4" />
+            <path d="M7 9l2 2-2 2M11 13h4" />
+        </svg>
+        {{else}}
+        <svg
+            class="file-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+        >
+            <path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z" />
+            <polyline points="13 2 13 9 20 9" />
+        </svg>
+        {{end}} {{end}}
+
+        <!-- ═══════════ JAVASCRIPT ═══════════ -->
+        <script src="/js/main.min.js?static"></script>
+        <script src="/js/marked.min.js?static"></script>
+        <script src="/js/purify.min.js?static"></script>
+        <script src="/js/highlight.min.js?static"></script>
+        <script src="/js/qrious.js?static"></script>
+        {{if .Catcher}}
+        <script src="/js/xterm.min.js?static"></script>
+        <script src="/js/xterm-addon-fit.min.js?static"></script>
+        <script src="/js/xterm-addon-attach.min.js?static"></script>
+        {{end}}
+    </body>
+</html>

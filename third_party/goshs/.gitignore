@@ -1,0 +1,26 @@
+/.vscode
+/build
+/dist
+/goshs
+*.exe
+*resource.go
+/embedded/*
+!embedded/example.txt
+/httpserver/embedded/*
+!httpserver/embedded/example.txt
+*.bak
+/integration/files
+/integration/covdata
+coverage.out
+unit.out
+integration.out
+*.pcapng
+*.pdml
+# Ignore .claude by default (keeps settings.local.json and local cruft out of git),
+# but track the shared rule docs so they sync across systems.
+.claude/*
+!.claude/rules/
+.claude/rules/*
+!.claude/rules/architecture.md
+!.claude/rules/ghfs.md
+.goshs-chat/

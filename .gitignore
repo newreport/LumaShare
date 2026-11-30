@@ -1,0 +1,34 @@
+# Build output
+/bin/
+/dist/
+/LumaShare
+/LumaShare.exe
+/lumashare
+*.log
+
+# Local runtime data and credentials
+/data/
+
+# Project-local Go toolchain and module cache
+/.tools/
+
+# Upstream test fixtures that contain private-key material
+/third_party/goshs/.claude/
+/third_party/goshs/.github/
+/third_party/goshs/integration/
+/third_party/goshs/sftpserver/goshs_client_key
+/third_party/goshs/sftpserver/goshs_client_key.pub
+/third_party/goshs/sftpserver/goshs_host_key_rsa
+/third_party/goshs/sftpserver/goshs_host_key_rsa.pub
+
+# Local test dependencies
+/.venv/
+__pycache__/
+*.py[cod]
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+

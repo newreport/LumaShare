@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Cross-platform build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+          cache-dependency-path: third_party/goshs/go.sum
+
+      - name: Check and test
+        run: |
+          test -z "$(gofmt -l *.go)"
+          go vet ./...
+          go test ./...
+
+      - name: Build all targets
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/lumashare-build/bin
+          for target in windows/amd64 windows/arm64 linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+            export GOOS="${target%/*}"
+            export GOARCH="${target#*/}"
+            suffix=""
+            if [ "$GOOS" = "windows" ]; then
+              suffix=".exe"
+            fi
+            (cd third_party/goshs && go build -trimpath -ldflags="-s -w" -o "/tmp/lumashare-build/bin/goshs${suffix}" .)
+            go build -trimpath -ldflags="-s -w" -o "/tmp/lumashare-build/LumaShare-${GOOS}-${GOARCH}${suffix}" .
+          done
+

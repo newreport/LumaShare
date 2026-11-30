@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>LumaShare · 光屿管理台</title>
+  <link rel="stylesheet" href="/assets/admin.css">
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0V8ZM12 16v5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h8M16 7h4M4 17h4M12 17h8M12 4v6M8 14v6"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m5 7 4 5-4 5M12 17h7"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6M20 4v7h-7"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M18 14v5H5V6h5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.6 2.9 8.2 7 10 4.1-1.8 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9M7.1 5.7a8 8 0 1 0 9.8 0"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v9H3v-9Z"/><path d="M9 20v-6h6v6"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19h.01M2 9a15 15 0 0 1 20 0"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7V5Z"/></symbol>
+  </svg>
+
+  <div class="ambient ambient-a"></div>
+  <div class="ambient ambient-b"></div>
+  <div class="noise"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" data-nav="overview" aria-label="LumaShare 首页">
+        <span class="brand-mark">
+          <svg viewBox="0 0 44 44" aria-hidden="true">
+            <rect x="4" y="4" width="17" height="17" rx="6" fill="currentColor"/>
+            <rect x="24" y="4" width="16" height="16" rx="8" fill="currentColor" opacity=".5"/>
+            <rect x="4" y="24" width="16" height="16" rx="8" fill="currentColor" opacity=".5"/>
+            <rect x="23" y="23" width="17" height="17" rx="6" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>LumaShare</strong>
+          <small>光屿 · 局域网文件中枢</small>
+        </span>
+      </a>
+
+      <nav class="nav">
+        <button class="nav-item is-active" data-nav="overview"><svg><use href="#i-grid"/></svg><span>总览</span></button>
+        <button class="nav-item" data-nav="protocols"><svg><use href="#i-plug"/></svg><span>协议</span><b id="navProtocolCount">0</b></button>
+        <button class="nav-item" data-nav="settings"><svg><use href="#i-sliders"/></svg><span>偏好设置</span></button>
+        <button class="nav-item" data-nav="logs"><svg><use href="#i-terminal"/></svg><span>运行日志</span></button>
+      </nav>
+
+      <div class="sidebar-note">
+        <span class="sidebar-note-icon"><svg><use href="#i-spark"/></svg></span>
+        <div>
+          <strong>Local-first</strong>
+          <p>文件只在你的局域网内流动。</p>
+        </div>
+      </div>
+
+      <div class="sidebar-foot">
+        <span>v<span id="appVersion">1.0.0</span> · <span id="engineShort">engine</span></span>
+        <button class="icon-button subtle" id="quitBtn" title="退出 LumaShare"><svg><use href="#i-power"/></svg></button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="topbar-kicker" id="viewKicker">CONTROL CENTER</p>
+          <h2 id="viewTitle">总览</h2>
+        </div>
+        <div class="topbar-actions">
+          <div class="live-pill" id="livePill"><span></span><b>正在连接</b></div>
+          <button class="icon-button" id="refreshBtn" title="刷新状态"><svg><use href="#i-refresh"/></svg></button>
+          <button class="button button-primary" id="openPortalBtn"><svg><use href="#i-external"/></svg>打开文件门户</button>
+        </div>
+      </header>
+
+      <section class="view is-active" data-view="overview">
+        <section class="hero panel">
+          <div class="hero-copy">
+            <p class="eyebrow">LAN FILE STUDIO</p>
+            <h1 id="heroTitle">把文件，放在触手可及的地方。</h1>
+            <p class="hero-text" id="heroText">正在读取共享节点状态…</p>
+            <div class="hero-actions">
+              <button class="button button-primary" id="heroPortalBtn"><svg><use href="#i-external"/></svg>进入文件门户</button>
+              <button class="button button-ghost" id="heroFolderBtn"><svg><use href="#i-folder"/></svg>打开共享目录</button>
+            </div>
+            <div class="hero-checks">
+              <span><svg><use href="#i-shield"/></svg><b id="authBadge">访问保护</b></span>
+              <span><svg><use href="#i-wifi"/></svg><b id="hostBadge">局域网</b></span>
+            </div>
+          </div>
+          <div class="hero-visual" aria-hidden="true">
+            <div class="orbit orbit-one"></div>
+            <div class="orbit orbit-two"></div>
+            <div class="core-glow"></div>
+            <div class="core">
+              <svg viewBox="0 0 44 44">
+                <rect x="4" y="4" width="17" height="17" rx="6" fill="currentColor"/>
+                <rect x="24" y="4" width="16" height="16" rx="8" fill="currentColor" opacity=".46"/>
+                <rect x="4" y="24" width="16" height="16" rx="8" fill="currentColor" opacity=".46"/>
+                <rect x="23" y="23" width="17" height="17" rx="6" fill="currentColor"/>
+              </svg>
+              <span id="heroOnlineCount">0</span>
+              <small>在线协议</small>
+            </div>
+            <span class="node node-http">H</span>
+            <span class="node node-dav">W</span>
+            <span class="node node-ftp">F</span>
+            <span class="node node-smb">S</span>
+          </div>
+        </section>
+
+        <section class="metric-grid" id="metricGrid"></section>
+
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">SERVICES</p>
+            <h3>协议状态</h3>
+          </div>
+          <button class="text-button" data-nav="protocols">管理全部协议<svg><use href="#i-arrow"/></svg></button>
+        </div>
+        <div class="protocol-grid" id="overviewProtocols"></div>
+
+        <div class="overview-lower">
+          <section class="panel access-panel">
+            <div class="section-head compact">
+              <div>
+                <p class="eyebrow">ENDPOINTS</p>
+                <h3>访问入口</h3>
+              </div>
+              <span class="soft-chip"><svg><use href="#i-wifi"/></svg><span id="primaryIP">读取中</span></span>
+            </div>
+            <div class="endpoint-list" id="endpointList"></div>
+          </section>
+          <section class="panel guide-panel">
+            <div class="section-head compact">
+              <div>
+                <p class="eyebrow">QUICK GUIDE</p>
+                <h3>如何访问</h3>
+              </div>
+            </div>
+            <div class="guide-steps">
+              <div class="guide-step"><b>01</b><div><strong>浏览器</strong><p>直接打开 HTTP 文件门户，支持拖拽上传与在线预览。</p></div></div>
+              <div class="guide-step"><b>02</b><div><strong>WebDAV / FTP</strong><p>使用 RaiDrive、WinSCP 或 FileZilla 挂载为磁盘。</p></div></div>
+              <div class="guide-step"><b>03</b><div><strong>SMB</strong><p>复制共享地址并在文件资源管理器中访问；自定义端口需客户端支持。</p></div></div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" data-view="protocols">
+        <div class="view-intro">
+          <div>
+            <p class="eyebrow">PROTOCOL MATRIX</p>
+            <h1>把同一份文件，交给每一种客户端。</h1>
+            <p>每个协议独立监听、独立启停。端口冲突时会自动寻找下一个可用端口。</p>
+          </div>
+          <div class="intro-stat">
+            <span id="protocolRunningStat">0</span>
+            <small>当前在线</small>
+          </div>
+        </div>
+        <div class="protocol-stack" id="protocolStack"></div>
+      </section>
+
+      <section class="view" data-view="settings">
+        <div class="view-intro">
+          <div>
+            <p class="eyebrow">PREFERENCES</p>
+            <h1>一个安静、可控的共享节点。</h1>
+            <p>设置会安全地保存在本机，并在应用后即时重启受影响的协议。</p>
+          </div>
+          <button class="button button-primary" id="saveSettingsBtn"><svg><use href="#i-spark"/></svg>保存并应用</button>
+        </div>
+        <form id="settingsForm" class="settings-layout" autocomplete="off">
+          <section class="panel form-panel">
+            <div class="form-section-head">
+              <span class="form-icon"><svg><use href="#i-folder"/></svg></span>
+              <div><h3>共享目录</h3><p>所有协议都指向这个本机文件夹。</p></div>
+            </div>
+            <label class="field">
+              <span>目录路径</span>
+              <div class="input-row">
+                <input id="rootInput" type="text" spellcheck="false" placeholder="M:\SharedFile">
+                <button type="button" class="button button-ghost" id="openFolderBtn"><svg><use href="#i-folder"/></svg>浏览</button>
+              </div>
+            </label>
+            <div class="hint-line"><svg><use href="#i-shield"/></svg>建议使用固定盘符或本地磁盘路径，避免网络盘断开后协议失效。</div>
+          </section>
+
+          <section class="panel form-panel">
+            <div class="form-section-head">
+              <span class="form-icon"><svg><use href="#i-shield"/></svg></span>
+              <div><h3>访问保护</h3><p>HTTP、WebDAV、FTP、SMB 共用同一组凭据。</p></div>
+              <label class="switch large"><input id="authEnabled" type="checkbox"><span></span></label>
+            </div>
+            <div class="two-col">
+              <label class="field"><span>用户名</span><input id="usernameInput" type="text" spellcheck="false"></label>
+              <label class="field"><span>密码</span><div class="password-wrap"><input id="passwordInput" type="text" spellcheck="false"><button type="button" class="icon-button inner" id="togglePassword"><svg><use href="#i-eye"/></svg></button></div></label>
+            </div>
+            <div class="credential-actions">
+              <button type="button" class="text-button" id="copyCredentialsBtn"><svg><use href="#i-copy"/></svg>复制登录凭据</button>
+              <button type="button" class="text-button danger-text" id="resetPasswordBtn">重新生成密码</button>
+            </div>
+          </section>
+
+          <section class="panel form-panel">
+            <div class="form-section-head">
+              <span class="form-icon"><svg><use href="#i-sliders"/></svg></span>
+              <div><h3>文件策略</h3><p>控制访问者可以对共享内容做什么。</p></div>
+            </div>
+            <div class="option-grid">
+              <label class="option-card"><input id="readOnlyInput" type="checkbox"><span class="option-check"></span><strong>只读模式</strong><small>禁止上传、重命名和删除。</small></label>
+              <label class="option-card"><input id="uploadOnlyInput" type="checkbox"><span class="option-check"></span><strong>仅上传模式</strong><small>允许投放文件，禁止下载回读。</small></label>
+              <label class="option-card"><input id="noDeleteInput" type="checkbox"><span class="option-check"></span><strong>禁止删除</strong><small>保留文件，不允许删除或移动。</small></label>
+              <label class="option-card"><input id="autoStartInput" type="checkbox"><span class="option-check"></span><strong>随应用启动</strong><small>管理服务启动时自动拉起已启用协议。</small></label>
+            </div>
+          </section>
+
+          <section class="panel form-panel">
+            <div class="form-section-head">
+              <span class="form-icon"><svg><use href="#i-server"/></svg></span>
+              <div><h3>SMB 身份</h3><p>共享名称与工作组会显示在 SMB 客户端中。</p></div>
+            </div>
+            <div class="two-col">
+              <label class="field"><span>共享名称</span><input id="smbShareInput" type="text" spellcheck="false"></label>
+              <label class="field"><span>工作组 / 域</span><input id="smbWorkgroupInput" type="text" spellcheck="false"></label>
+            </div>
+          </section>
+        </form>
+      </section>
+
+      <section class="view" data-view="logs">
+        <div class="view-intro">
+          <div>
+            <p class="eyebrow">LIVE TELEMETRY</p>
+            <h1>看看节点正在想什么。</h1>
+            <p>日志仅保存在本机，最新的 256 KB 会显示在这里。</p>
+          </div>
+          <button class="button button-ghost" id="refreshLogsBtn"><svg><use href="#i-refresh"/></svg>刷新日志</button>
+        </div>
+        <section class="panel log-panel">
+          <div class="log-toolbar">
+            <div class="log-tabs" id="logTabs">
+              <button class="is-active" data-log="app">应用</button>
+              <button data-log="http">HTTP</button>
+              <button data-log="webdav">WebDAV</button>
+              <button data-log="ftp">FTP</button>
+              <button data-log="smb">SMB</button>
+            </div>
+            <span class="log-path" id="logPath">data/logs/lumashare.log</span>
+          </div>
+          <pre class="log-output" id="logOutput">正在读取日志…</pre>
+        </section>
+      </section>
+
+      <footer class="main-foot">
+        <span>LumaShare · 光屿</span>
+        <span>本机优先 · 无需云端 · <span id="footVersion">v1.0.0</span></span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="confirmModal" hidden>
+    <div class="modal">
+      <span class="modal-icon"><svg><use href="#i-power"/></svg></span>
+      <h3 id="modalTitle">确认操作</h3>
+      <p id="modalText">确定要继续吗？</p>
+      <div class="modal-actions">
+        <button class="button button-ghost" id="modalCancel">取消</button>
+        <button class="button button-danger" id="modalConfirm">确认</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast-stack" id="toastStack"></div>
+  <script src="/assets/admin.js"></script>
+</body>
+</html>
+
